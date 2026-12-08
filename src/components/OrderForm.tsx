@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
+import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { saveOrder, generateOrderId, reduceProductQuantity, getAdminProducts } from "@/lib/storage";
 import type { Product } from "@/types";
 
@@ -22,6 +23,7 @@ export default function OrderForm() {
   const router = useRouter();
   const preselectedProduct = searchParams.get("product") || "";
   const { items, addItem, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
+  const { customer } = useCustomerAuth();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState({
@@ -39,6 +41,25 @@ export default function OrderForm() {
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  // Auto-populate from customer profile
+  useEffect(() => {
+    if (customer && !profileLoaded) {
+      setForm((prev) => ({
+        ...prev,
+        name: customer.name || prev.name,
+        email: customer.email || prev.email,
+        phone: customer.phone || prev.phone,
+        addressLine1: customer.addressLine1 || prev.addressLine1,
+        addressLine2: customer.addressLine2 || prev.addressLine2,
+        city: customer.city || prev.city,
+        state: customer.state || prev.state,
+        pincode: customer.pincode || prev.pincode,
+      }));
+      setProfileLoaded(true);
+    }
+  }, [customer, profileLoaded]);
 
   useEffect(() => {
     getAdminProducts().then((allProducts) => {

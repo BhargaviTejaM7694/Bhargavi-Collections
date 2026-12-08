@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import MobileMenu from "./MobileMenu";
 import { useCart } from "@/context/CartContext";
+import { useCustomerAuth } from "@/context/CustomerAuthContext";
 import { getAdminCategories } from "@/lib/storage";
 import type { Category } from "@/types";
 
@@ -20,7 +21,10 @@ export default function Header() {
   const [shopOpen, setShopOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const { itemCount } = useCart();
+  const { customer, loading: authLoading, logout } = useCustomerAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
   const shopRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -36,6 +40,9 @@ export default function Header() {
     function handleClickOutside(e: MouseEvent) {
       if (shopRef.current && !shopRef.current.contains(e.target as Node)) {
         setShopOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
@@ -172,7 +179,7 @@ export default function Header() {
               </nav>
             </div>
 
-            {/* Right: Cart bag + Admin Login */}
+            {/* Right: Cart bag + Account + Admin Login */}
             <div className="flex items-center gap-4">
               <Link
                 href="/order"
@@ -189,12 +196,68 @@ export default function Header() {
                 )}
               </Link>
 
+              {/* Customer Account */}
+              {!authLoading && (
+                customer ? (
+                  <div ref={accountRef} className="relative">
+                    <button
+                      onClick={() => setAccountOpen(!accountOpen)}
+                      className="flex items-center gap-1.5 text-burgundy hover:text-burgundy-dark text-sm font-medium transition-colors"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="hidden lg:inline max-w-[100px] truncate">{customer.name || customer.email}</span>
+                    </button>
+                    {accountOpen && (
+                      <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 py-2 z-50">
+                        <div className="px-4 py-2 border-b border-gray-100">
+                          <p className="text-sm font-medium text-gray-800 truncate">{customer.name || "Customer"}</p>
+                          <p className="text-xs text-gray-500 truncate">{customer.email}</p>
+                        </div>
+                        <Link
+                          href="/auth"
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-cream hover:text-burgundy transition-colors"
+                        >
+                          My Profile
+                        </Link>
+                        <Link
+                          href="/order-status"
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm text-gray-700 hover:bg-cream hover:text-burgundy transition-colors"
+                        >
+                          My Orders
+                        </Link>
+                        <button
+                          onClick={() => { logout(); setAccountOpen(false); }}
+                          className="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                        >
+                          Sign Out
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <Link
+                    href="/auth"
+                    className="flex items-center gap-1.5 text-burgundy/70 hover:text-burgundy text-sm font-medium tracking-wide uppercase transition-colors duration-200 border border-burgundy/30 hover:border-burgundy/60 rounded-md px-3 py-1.5"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span className="hidden lg:inline">Login</span>
+                  </Link>
+                )
+              )}
+
               <Link
                 href="/admin"
                 className="hidden lg:flex items-center gap-1.5 text-burgundy/70 hover:text-burgundy text-sm font-medium tracking-wide uppercase transition-colors duration-200 border border-burgundy/30 hover:border-burgundy/60 rounded-md px-3 py-1.5"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
                 Admin
               </Link>
