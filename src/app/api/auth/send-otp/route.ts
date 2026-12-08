@@ -16,7 +16,13 @@ export async function POST(request: NextRequest) {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 min
 
-    // Mark any existing unused OTPs as used
+    // Cleanup: delete all expired/used OTPs (keeps table small)
+    await supabase
+      .from("customer_otps")
+      .delete()
+      .or("used.eq.true,expires_at.lt." + new Date().toISOString());
+
+    // Mark any existing unused OTPs for this email as used
     await supabase
       .from("customer_otps")
       .update({ used: true })
