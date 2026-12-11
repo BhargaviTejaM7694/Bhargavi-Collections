@@ -17,7 +17,6 @@ export async function sendEmail({
     entity_id: process.env.COMPOSIO_USER_ID!,
     arguments: {
       recipient_email: to,
-      sender_email: "bhargavitejacollections@gmail.com",
       subject,
       body: htmlBody,
       is_html: true,
@@ -26,6 +25,7 @@ export async function sendEmail({
   });
 
   if (!result.successful) {
+    console.error("Composio email result:", JSON.stringify(result));
     throw new Error(result.error || "Composio email failed");
   }
 

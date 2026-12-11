@@ -23,7 +23,7 @@ export default function OrderForm() {
   const router = useRouter();
   const preselectedProduct = searchParams.get("product") || "";
   const { items, addItem, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
-  const { customer } = useCustomerAuth();
+  const { customer, loading: authLoading } = useCustomerAuth();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState({
@@ -73,6 +73,39 @@ export default function OrderForm() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preselectedProduct]);
+
+  if (authLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16">
+        <div className="animate-spin w-8 h-8 border-4 border-burgundy/20 border-t-burgundy rounded-full" />
+        <p className="text-gray-500 text-sm mt-4">Loading...</p>
+      </div>
+    );
+  }
+
+  if (!customer) {
+    const redirectUrl = `/auth?redirect=${encodeURIComponent("/order" + (preselectedProduct ? `?product=${preselectedProduct}` : ""))}`;
+    return (
+      <div className="text-center py-12 bg-cream/50 rounded-xl border border-gold/20">
+        <svg className="w-16 h-16 text-burgundy/40 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        <h3 className="font-heading text-2xl text-burgundy mb-2">Sign in to Place Your Order</h3>
+        <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
+          Please sign in to your account so we can auto-fill your details and track your orders.
+        </p>
+        <button
+          onClick={() => router.push(redirectUrl)}
+          className="inline-flex items-center gap-2 px-8 py-3 bg-burgundy text-white rounded-md font-bold text-sm tracking-wide hover:bg-burgundy-dark transition-colors"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          Sign In to Continue
+        </button>
+      </div>
+    );
+  }
 
   const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const isValidPhone = (phone: string) => /^[6-9]\d{9}$/.test(phone);
@@ -313,7 +346,7 @@ export default function OrderForm() {
           </div>
           <div>
             <label htmlFor="email" className={labelClass}>Email ID</label>
-            <input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="yourname@gmail.com (optional)" className={inputClass} />
+            <input id="email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="yourname@gmail.com (optional)" className={`${inputClass} ${customer?.email ? "bg-gray-50 text-gray-600" : ""}`} readOnly={!!customer?.email} />
             {form.email && !isValidEmail(form.email) && <p className="text-red-500 text-xs mt-1">Enter a valid email address</p>}
           </div>
           <div>

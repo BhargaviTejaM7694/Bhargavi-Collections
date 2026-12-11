@@ -26,13 +26,7 @@ export async function POST(request: NextRequest) {
     const siteUrl = formData.get("siteUrl") as string;
     const paymentScreenshot = formData.get("paymentScreenshot") as File | null;
 
-    if (!process.env.COMPOSIO_API_KEY || !process.env.COMPOSIO_USER_ID) {
-      return NextResponse.json(
-        { error: "Email service not configured" },
-        { status: 500 }
-      );
-    }
-
+    const emailConfigured = !!(process.env.COMPOSIO_API_KEY && process.env.COMPOSIO_USER_ID);
     const recipientEmail = process.env.ORDER_RECIPIENT_EMAIL || "bhargavitejacollections@gmail.com";
 
     let screenshotUrl = "";
@@ -147,13 +141,19 @@ export async function POST(request: NextRequest) {
       </div>
     `;
 
-    await sendEmail({
-      to: recipientEmail,
-      subject: `New Order from ${customerName} — ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
-      htmlBody,
-    });
+    if (emailConfigured) {
+      try {
+        await sendEmail({
+          to: recipientEmail,
+          subject: `New Order from ${customerName} — ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
+          htmlBody,
+        });
+      } catch (emailErr) {
+        console.error("Admin order notification email failed:", emailErr);
+      }
+    }
 
-    if (customerEmail && customerEmail.trim()) {
+    if (emailConfigured && customerEmail && customerEmail.trim()) {
       try {
         const customerHtml = `
           <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fff;">

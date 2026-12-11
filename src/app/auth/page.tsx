@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, FormEvent, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCustomerAuth } from "@/context/CustomerAuthContext";
 
@@ -17,8 +17,27 @@ const INDIAN_STATES = [
 type Step = "email" | "otp" | "profile";
 
 export default function AuthPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-burgundy/20 border-t-burgundy rounded-full" />
+      </div>
+    }>
+      <AuthPageContent />
+    </Suspense>
+  );
+}
+
+function AuthPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { customer, loading: authLoading, login, updateProfile } = useCustomerAuth();
+
+  const getRedirectUrl = () => {
+    const redirect = searchParams.get("redirect") || "/";
+    if (!redirect.startsWith("/") || redirect.startsWith("//")) return "/";
+    return redirect;
+  };
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -38,8 +57,9 @@ export default function AuthPage() {
 
   useEffect(() => {
     if (!authLoading && customer && customer.name && customer.phone) {
-      router.push("/");
+      router.push(getRedirectUrl());
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, customer, router]);
 
   useEffect(() => {
@@ -88,7 +108,7 @@ export default function AuthPage() {
       if (result.needsProfile) {
         setStep("profile");
       } else {
-        router.push("/");
+        router.push(getRedirectUrl());
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verification failed");
@@ -132,7 +152,7 @@ export default function AuthPage() {
     try {
       const result = await updateProfile(profile);
       if (!result.success) throw new Error(result.error);
-      router.push("/");
+      router.push(getRedirectUrl());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save profile");
     } finally {
