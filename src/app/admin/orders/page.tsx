@@ -101,6 +101,7 @@ function OrdersManagement() {
   const [productMap, setProductMap] = useState<Map<string, Product>>(new Map());
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     getOrders().then(setOrdersList);
@@ -112,9 +113,22 @@ function OrdersManagement() {
   }, []);
 
   const timelineFiltered = filterByTimeline(ordersList, timeline);
-  const filtered = statusFilter === "all" ? timelineFiltered : timelineFiltered.filter((o) => o.status === statusFilter);
+  const statusFiltered = statusFilter === "all" ? timelineFiltered : timelineFiltered.filter((o) => o.status === statusFilter);
+  const filtered = searchQuery.trim()
+    ? statusFiltered.filter((o) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          o.customerName.toLowerCase().includes(q) ||
+          o.customerPhone.includes(q) ||
+          o.customerEmail.toLowerCase().includes(q) ||
+          o.id.toLowerCase().includes(q)
+        );
+      })
+    : statusFiltered;
 
   const totalRevenue = filtered.reduce((sum, o) => sum + o.totalAmount, 0);
+  const pendingCount = ordersList.filter((o) => o.status === "ordered").length;
+  const processingCount = ordersList.filter((o) => o.status === "processing").length;
 
   const handleStatusChange = async (order: Order, newStatus: Order["status"]) => {
     if (newStatus === order.status) return;
@@ -198,6 +212,52 @@ function OrdersManagement() {
           <div className="mb-6">
             <h1 className="font-heading text-3xl text-burgundy font-bold">Orders</h1>
             <p className="text-gray-500 text-sm mt-1">{filtered.length} orders &middot; ₹{totalRevenue.toLocaleString("en-IN")} revenue</p>
+          </div>
+
+          {/* Dashboard Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+              <p className="text-xs text-gray-500 uppercase tracking-wider">Total Orders</p>
+              <p className="text-2xl font-bold text-gray-800 mt-1">{ordersList.length}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+              <p className="text-xs text-gray-500 uppercase tracking-wider">Total Revenue</p>
+              <p className="text-2xl font-bold text-gold mt-1">₹{ordersList.reduce((s, o) => s + o.totalAmount, 0).toLocaleString("en-IN")}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-yellow-200 shadow-sm p-4">
+              <p className="text-xs text-yellow-600 uppercase tracking-wider">New Orders</p>
+              <p className="text-2xl font-bold text-yellow-700 mt-1">{pendingCount}</p>
+            </div>
+            <div className="bg-white rounded-xl border border-blue-200 shadow-sm p-4">
+              <p className="text-xs text-blue-600 uppercase tracking-wider">Processing</p>
+              <p className="text-2xl font-bold text-blue-700 mt-1">{processingCount}</p>
+            </div>
+          </div>
+
+          {/* Search */}
+          <div className="mb-4">
+            <div className="relative max-w-md">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by name, phone, email, or order ID..."
+                className="w-full pl-9 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Timeline Filters */}

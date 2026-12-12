@@ -216,14 +216,14 @@ export default function Header() {
                           <p className="text-xs text-gray-500 truncate">{customer.email}</p>
                         </div>
                         <Link
-                          href="/auth"
+                          href="/profile"
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm text-gray-700 hover:bg-cream hover:text-burgundy transition-colors"
                         >
                           My Profile
                         </Link>
                         <Link
-                          href="/order-status"
+                          href="/my-orders"
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm text-gray-700 hover:bg-cream hover:text-burgundy transition-colors"
                         >
