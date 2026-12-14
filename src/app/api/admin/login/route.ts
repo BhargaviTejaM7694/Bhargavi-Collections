@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionToken } from "@/lib/session";
+import bcrypt from "bcryptjs";
 
 // In-memory rate limiter: max 5 attempts per IP per 15 minutes
 const attempts = new Map<string, { count: number; resetAt: number }>();
@@ -31,10 +32,10 @@ export async function POST(request: NextRequest) {
   }
 
   const adminEmail = process.env.ADMIN_EMAIL;
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 
-  if (!adminEmail || !adminPassword) {
-    console.error("ADMIN_EMAIL or ADMIN_PASSWORD env vars not set");
+  if (!adminEmail || !adminPasswordHash) {
+    console.error("ADMIN_EMAIL or ADMIN_PASSWORD_HASH env vars not set");
     return NextResponse.json(
       { success: false, message: "Server configuration error" },
       { status: 500 }
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (email === adminEmail && password === adminPassword) {
+  if (email === adminEmail && bcrypt.compareSync(password, adminPasswordHash)) {
     // Clear rate limit on success
     attempts.delete(ip);
 

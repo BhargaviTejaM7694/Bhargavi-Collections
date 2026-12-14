@@ -1,7 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 
-const SECRET =
-  process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
+const SECRET = process.env.SESSION_SECRET || "";
+if (!SECRET && typeof window === "undefined") {
+  console.warn("SECURITY: SESSION_SECRET env var is not set. Session tokens will not work.");
+}
 
 function sign(payload: string): string {
   return createHmac("sha256", SECRET).update(payload).digest("hex");

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
+import { verifySessionToken } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
+  const session = request.cookies.get("admin_session")?.value;
+  if (!session || !verifySessionToken(session)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { orderId } = await request.json();
 

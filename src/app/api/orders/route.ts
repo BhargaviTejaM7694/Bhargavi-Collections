@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { sendEmail } from "@/lib/composio-email";
 import { sendOrderConfirmation } from "@/lib/whatsapp";
+import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { escapeHtml } from "@/lib/html-escape";
 
 export async function POST(request: NextRequest) {
+  const token = request.cookies.get("customer_session")?.value;
+  if (!token || !verifyCustomerSessionToken(token)) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
   try {
     const formData = await request.formData();
 
@@ -35,8 +42,9 @@ export async function POST(request: NextRequest) {
       const buffer = Buffer.from(arrayBuffer);
       const contentType = paymentScreenshot.type || "image/jpeg";
 
-      const ext = paymentScreenshot.name?.split(".").pop() || "jpg";
-      const fileName = `payments/payment-${customerName.replace(/\s+/g, "-")}-${Date.now()}.${ext}`;
+      const rawExt = (paymentScreenshot.name?.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
+      const ext = ["jpg", "jpeg", "png", "webp", "gif"].includes(rawExt.toLowerCase()) ? rawExt : "jpg";
+      const fileName = `payments/payment-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("products")
@@ -53,20 +61,30 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const safeName = escapeHtml(customerName);
+    const safeEmail = escapeHtml(customerEmail);
+    const safePhone = escapeHtml(customerPhone);
+    const safeAddr1 = escapeHtml(addressLine1);
+    const safeAddr2 = escapeHtml(addressLine2 || "");
+    const safeCity = escapeHtml(city);
+    const safeState = escapeHtml(state);
+    const safePincode = escapeHtml(pincode);
+
     const totalQuantity = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
     const itemRows = items
       .map(
         (item) => {
           const qty = item.quantity || 1;
           const subtotal = item.price * qty;
+          const safItemName = escapeHtml(item.name);
           const imgTag = item.image
-            ? `<a href="${siteUrl}/products/${item.id}"><img src="${item.image}" alt="${item.name}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px;" /></a>`
+            ? `<a href="${escapeHtml(siteUrl)}/products/${escapeHtml(item.id)}"><img src="${escapeHtml(item.image)}" alt="${safItemName}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px;" /></a>`
             : "";
           return `<tr>
             <td style="padding:8px 12px;border:1px solid #e5e7eb;">
               <div style="display:flex;align-items:center;gap:8px;">
                 ${imgTag}
-                <a href="${siteUrl}/products/${item.id}" style="color:#1a3a2a;font-weight:600;text-decoration:none;">${item.name}</a>
+                <a href="${escapeHtml(siteUrl)}/products/${escapeHtml(item.id)}" style="color:#1a3a2a;font-weight:600;text-decoration:none;">${safItemName}</a>
               </div>
             </td>
             <td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:center;">${qty}</td>
@@ -98,17 +116,17 @@ export async function POST(request: NextRequest) {
         <div style="padding:24px;">
           <h2 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;">Customer Details</h2>
           <table style="width:100%;margin-bottom:20px;">
-            <tr><td style="padding:4px 0;color:#666;width:130px;">Name:</td><td style="padding:4px 0;font-weight:600;">${customerName}</td></tr>
-            <tr><td style="padding:4px 0;color:#666;">Email:</td><td style="padding:4px 0;">${customerEmail}</td></tr>
-            <tr><td style="padding:4px 0;color:#666;">Phone:</td><td style="padding:4px 0;">+91 ${customerPhone}</td></tr>
+            <tr><td style="padding:4px 0;color:#666;width:130px;">Name:</td><td style="padding:4px 0;font-weight:600;">${safeName}</td></tr>
+            <tr><td style="padding:4px 0;color:#666;">Email:</td><td style="padding:4px 0;">${safeEmail}</td></tr>
+            <tr><td style="padding:4px 0;color:#666;">Phone:</td><td style="padding:4px 0;">+91 ${safePhone}</td></tr>
             <tr><td style="padding:4px 0;color:#666;">Order Status:</td><td style="padding:4px 0;"><span style="background:#EAB308;color:#fff;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;">Ordered</span></td></tr>
           </table>
 
           <h2 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;">Delivery Address</h2>
           <p style="margin:8px 0;">
-            ${addressLine1}<br/>
-            ${addressLine2 ? addressLine2 + "<br/>" : ""}
-            ${city}, ${state} - ${pincode}
+            ${safeAddr1}<br/>
+            ${safeAddr2 ? safeAddr2 + "<br/>" : ""}
+            ${safeCity}, ${safeState} - ${safePincode}
           </p>
 
           <h2 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;">Order Items</h2>
@@ -145,7 +163,7 @@ export async function POST(request: NextRequest) {
       try {
         await sendEmail({
           to: recipientEmail,
-          subject: `New Order from ${customerName} — ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
+          subject: `New Order from ${safeName} — ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
           htmlBody,
         });
       } catch (emailErr) {
@@ -166,7 +184,7 @@ export async function POST(request: NextRequest) {
                   Order Confirmed
                 </div>
               </div>
-              <p style="font-size:16px;color:#333;">Dear ${customerName},</p>
+              <p style="font-size:16px;color:#333;">Dear ${safeName},</p>
               <p style="font-size:15px;color:#555;line-height:1.6;">Thank you for your order! We have received it and will begin processing shortly. You will receive updates as your order progresses.</p>
               <h3 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;font-size:15px;">Order Items</h3>
               <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
@@ -177,7 +195,7 @@ export async function POST(request: NextRequest) {
                     <th style="padding:8px 12px;border:1px solid #e5e7eb;text-align:right;font-size:13px;">Price</th>
                   </tr>
                 </thead>
-                <tbody>${items.map((item: { name: string; price: number; quantity: number }) => `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${item.name}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:center;">${item.quantity || 1}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:right;">₹${item.price.toLocaleString("en-IN")}</td></tr>`).join("")}</tbody>
+                <tbody>${items.map((item: { name: string; price: number; quantity: number }) => `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${escapeHtml(item.name)}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:center;">${item.quantity || 1}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:right;">₹${item.price.toLocaleString("en-IN")}</td></tr>`).join("")}</tbody>
                 <tfoot>
                   <tr style="background:#1a3a2a;">
                     <td colspan="2" style="padding:10px 12px;color:#fff;font-weight:700;font-size:14px;">Total</td>
@@ -187,7 +205,7 @@ export async function POST(request: NextRequest) {
               </table>
               <div style="background:#f9fafb;border-radius:8px;padding:16px;margin:20px 0;">
                 <p style="margin:0 0 4px;font-size:13px;color:#888;">Delivery Address</p>
-                <p style="margin:0;font-size:14px;color:#333;">${addressLine1}${addressLine2 ? ", " + addressLine2 : ""}, ${city}, ${state} - ${pincode}</p>
+                <p style="margin:0;font-size:14px;color:#333;">${safeAddr1}${safeAddr2 ? ", " + safeAddr2 : ""}, ${safeCity}, ${safeState} - ${safePincode}</p>
               </div>
               <p style="font-size:14px;color:#888;margin-top:20px;">If you have any questions, feel free to call us at <strong>+91 91003 69789</strong>.</p>
             </div>

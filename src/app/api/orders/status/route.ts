@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/composio-email";
 import { verifySessionToken } from "@/lib/session";
 import { sendOrderProcessing, sendOrderShipped } from "@/lib/whatsapp";
+import { escapeHtml } from "@/lib/html-escape";
 
 const statusMessages: Record<string, { subject: string; heading: string; message: string; color: string }> = {
   ordered: {
@@ -52,11 +53,15 @@ export async function POST(request: NextRequest) {
     const { subject, heading, message, color } = statusMessages[newStatus];
     const hasCustomerEmail = customerEmail && customerEmail.trim();
 
+    const safeCustomerName = escapeHtml(customerName);
+    const safeCustomerEmail = escapeHtml(customerEmail || "");
+    const safeOrderId = escapeHtml(orderId);
+
     const itemRows = (items as { name: string; price: number }[])
       .map(
         (item) =>
           `<tr>
-            <td style="padding:8px 12px;border:1px solid #e5e7eb;">${item.name}</td>
+            <td style="padding:8px 12px;border:1px solid #e5e7eb;">${escapeHtml(item.name)}</td>
             <td style="padding:8px 12px;border:1px solid #e5e7eb;text-align:right;">₹${item.price.toLocaleString("en-IN")}</td>
           </tr>`
       )
@@ -75,12 +80,12 @@ export async function POST(request: NextRequest) {
             </div>
           </div>
 
-          <p style="font-size:16px;color:#333;">Dear ${customerName},</p>
+          <p style="font-size:16px;color:#333;">Dear ${safeCustomerName},</p>
           <p style="font-size:15px;color:#555;line-height:1.6;">${message}</p>
 
           <div style="background:#f9fafb;border-radius:8px;padding:16px;margin:20px 0;">
             <p style="margin:0 0 8px;font-size:13px;color:#888;">Order ID</p>
-            <p style="margin:0;font-size:16px;font-weight:700;color:#1a3a2a;">${orderId}</p>
+            <p style="margin:0;font-size:16px;font-weight:700;color:#1a3a2a;">${safeOrderId}</p>
           </div>
 
           <h3 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;font-size:15px;">Order Items</h3>
@@ -132,9 +137,9 @@ export async function POST(request: NextRequest) {
               </div>
             </div>
             <table style="width:100%;margin-bottom:20px;">
-              <tr><td style="padding:4px 0;color:#666;width:130px;">Order ID:</td><td style="padding:4px 0;font-weight:600;">${orderId}</td></tr>
-              <tr><td style="padding:4px 0;color:#666;">Customer:</td><td style="padding:4px 0;font-weight:600;">${customerName}</td></tr>
-              <tr><td style="padding:4px 0;color:#666;">Email:</td><td style="padding:4px 0;">${customerEmail}</td></tr>
+              <tr><td style="padding:4px 0;color:#666;width:130px;">Order ID:</td><td style="padding:4px 0;font-weight:600;">${safeOrderId}</td></tr>
+              <tr><td style="padding:4px 0;color:#666;">Customer:</td><td style="padding:4px 0;font-weight:600;">${safeCustomerName}</td></tr>
+              <tr><td style="padding:4px 0;color:#666;">Email:</td><td style="padding:4px 0;">${safeCustomerEmail}</td></tr>
               <tr><td style="padding:4px 0;color:#666;">New Status:</td><td style="padding:4px 0;"><span style="background:${color};color:#fff;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;">${heading}</span></td></tr>
             </table>
             <h3 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;font-size:15px;">Order Items</h3>

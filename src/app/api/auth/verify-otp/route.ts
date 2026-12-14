@@ -2,6 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { createCustomerSessionToken } from "@/lib/customer-session";
 
+const otpAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_OTP_ATTEMPTS = 5;
+const OTP_WINDOW_MS = 15 * 60 * 1000;
+
+function isOtpRateLimited(key: string): boolean {
+  const now = Date.now();
+  const entry = otpAttempts.get(key);
+  if (!entry || now > entry.resetAt) {
+    otpAttempts.set(key, { count: 1, resetAt: now + OTP_WINDOW_MS });
+    return false;
+  }
+  entry.count++;
+  return entry.count > MAX_OTP_ATTEMPTS;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { email, otp } = await request.json();
@@ -10,6 +25,18 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedEmail = email.toLowerCase();
+
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+    const rateLimitKey = `${normalizedEmail}:${ip}`;
+    if (isOtpRateLimited(rateLimitKey)) {
+      return NextResponse.json(
+        { error: "Too many verification attempts. Please try again later." },
+        { status: 429 }
+      );
+    }
 
     // Find valid OTP
     const { data: otpRecords, error: otpError } = await supabase

@@ -2,17 +2,10 @@ import { Category, Order, Product } from "@/types";
 import { supabase } from "./supabase";
 
 export async function getOrders(): Promise<Order[]> {
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("Error fetching orders:", error);
-    return [];
-  }
-
-  return (data || []).map(mapOrderRow);
+  const res = await fetch("/api/admin/orders", { credentials: "include" });
+  if (!res.ok) return [];
+  const { orders } = await res.json();
+  return (orders || []).map(mapOrderRow);
 }
 
 export async function saveOrder(order: Order): Promise<void> {
@@ -37,21 +30,23 @@ export async function saveOrder(order: Order): Promise<void> {
 }
 
 export async function updateOrderStatus(orderId: string, status: Order["status"]): Promise<void> {
-  const { error } = await supabase
-    .from("orders")
-    .update({ status })
-    .eq("id", orderId);
-
-  if (error) console.error("Error updating order status:", error);
+  const res = await fetch("/api/admin/orders", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ orderId, status }),
+  });
+  if (!res.ok) console.error("Error updating order status");
 }
 
 export async function deleteOrder(orderId: string): Promise<void> {
-  const { error } = await supabase
-    .from("orders")
-    .delete()
-    .eq("id", orderId);
-
-  if (error) console.error("Error deleting order:", error);
+  const res = await fetch("/api/orders/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ orderId }),
+  });
+  if (!res.ok) console.error("Error deleting order");
 }
 
 export async function getAdminProducts(): Promise<Product[]> {

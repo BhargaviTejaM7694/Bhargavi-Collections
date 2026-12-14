@@ -19,8 +19,14 @@ export async function POST(request: NextRequest) {
     const buffer = Buffer.from(arrayBuffer);
     const contentType = file.type || "image/jpeg";
 
-    const ext = file.name.split(".").pop() || "jpg";
-    const fileName = `${Date.now()}-${file.name.replace(/\s+/g, "-").replace(/\.[^.]+$/, "")}.${ext}`;
+    const rawExt = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
+    const allowedExts = ["jpg", "jpeg", "png", "webp", "gif"];
+    const ext = allowedExts.includes(rawExt.toLowerCase()) ? rawExt : "jpg";
+    const allowedMimes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedMimes.includes(contentType)) {
+      return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
+    }
+    const fileName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
     const { error: uploadError } = await supabase.storage
       .from("products")
