@@ -4,6 +4,7 @@ import { sendEmail } from "@/lib/composio-email";
 import { sendOrderConfirmation, sendNewOrderNotification } from "@/lib/whatsapp";
 import { verifyCustomerSessionToken } from "@/lib/customer-session";
 import { escapeHtml } from "@/lib/html-escape";
+import { compressImage } from "@/lib/compress-image";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
@@ -61,11 +62,6 @@ export async function POST(request: NextRequest) {
 
     let screenshotUrl = "";
     if (paymentScreenshot) {
-      const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-      if (paymentScreenshot.size > MAX_FILE_SIZE) {
-        return NextResponse.json({ error: "Payment screenshot must be under 5MB" }, { status: 400 });
-      }
-
       const contentType = paymentScreenshot.type || "image/jpeg";
       const allowedMimes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
       if (!allowedMimes.includes(contentType)) {
@@ -73,7 +69,9 @@ export async function POST(request: NextRequest) {
       }
 
       const arrayBuffer = await paymentScreenshot.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
+      const rawBuffer = Buffer.from(arrayBuffer);
+      const compressed = await compressImage(rawBuffer, contentType);
+      const buffer = compressed.buffer;
 
       const rawExt = (paymentScreenshot.name?.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
       const ext = ["jpg", "jpeg", "png", "webp", "gif"].includes(rawExt.toLowerCase()) ? rawExt : "jpg";
@@ -82,7 +80,7 @@ export async function POST(request: NextRequest) {
       const { error: uploadError } = await supabaseAdmin.storage
         .from("products")
         .upload(fileName, buffer, {
-          contentType,
+          contentType: compressed.contentType,
           upsert: true,
         });
 

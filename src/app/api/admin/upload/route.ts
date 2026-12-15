@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-server";
 import { verifySessionToken } from "@/lib/session";
+import { compressImage } from "@/lib/compress-image";
 
 export async function POST(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
@@ -15,34 +16,31 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "File must be under 5MB" }, { status: 400 });
-    }
-
     const contentType = file.type || "image/jpeg";
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const rawExt = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
-    const allowedExts = ["jpg", "jpeg", "png", "webp", "gif"];
-    const ext = allowedExts.includes(rawExt.toLowerCase()) ? rawExt : "jpg";
     const allowedMimes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
     if (!allowedMimes.includes(contentType)) {
       return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
     }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const rawBuffer = Buffer.from(arrayBuffer);
+    const compressed = await compressImage(rawBuffer, contentType);
+
+    const rawExt = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
+    const allowedExts = ["jpg", "jpeg", "png", "webp", "gif"];
+    const ext = allowedExts.includes(rawExt.toLowerCase()) ? rawExt : "jpg";
     const fileName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await supabaseAdmin.storage
       .from("products")
-      .upload(fileName, buffer, {
-        contentType,
+      .upload(fileName, compressed.buffer, {
+        contentType: compressed.contentType,
         upsert: true,
       });
 
     if (uploadError) throw uploadError;
 
-    const { data: urlData } = supabase.storage
+    const { data: urlData } = supabaseAdmin.storage
       .from("products")
       .getPublicUrl(fileName);
 

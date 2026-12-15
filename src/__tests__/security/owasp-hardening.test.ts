@@ -87,22 +87,27 @@ describe("Critical #4 — Rate limiting on contact form", () => {
   });
 });
 
-describe("High #5-6 — File size limits on uploads", () => {
-  it("order route checks file size before processing", () => {
-    expect(orderRoute).toContain("MAX_FILE_SIZE = 5 * 1024 * 1024");
-    expect(orderRoute).toContain("paymentScreenshot.size > MAX_FILE_SIZE");
-    expect(orderRoute).toContain("Payment screenshot must be under 5MB");
-  });
-
+describe("High #5-6 — Image compression and MIME validation on uploads", () => {
   it("order route validates MIME type of payment screenshot", () => {
     expect(orderRoute).toContain('allowedMimes.includes(contentType)');
     expect(orderRoute).toContain('"Only image files are allowed"');
   });
 
-  it("admin upload route checks file size before processing", () => {
-    expect(uploadRoute).toContain("MAX_FILE_SIZE = 5 * 1024 * 1024");
-    expect(uploadRoute).toContain("file.size > MAX_FILE_SIZE");
-    expect(uploadRoute).toContain("File must be under 5MB");
+  it("order route compresses images before upload", () => {
+    expect(orderRoute).toContain("compressImage");
+    expect(orderRoute).toContain("compressed.buffer");
+    expect(orderRoute).toContain("compressed.contentType");
+  });
+
+  it("admin upload route validates MIME type", () => {
+    expect(uploadRoute).toContain("allowedMimes");
+    expect(uploadRoute).toContain('"Only image files are allowed"');
+  });
+
+  it("admin upload route compresses images before upload", () => {
+    expect(uploadRoute).toContain("compressImage");
+    expect(uploadRoute).toContain("compressed.buffer");
+    expect(uploadRoute).toContain("compressed.contentType");
   });
 });
 
