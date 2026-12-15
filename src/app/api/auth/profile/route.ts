@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-server";
 import { verifyCustomerSessionToken } from "@/lib/customer-session";
 
 export async function POST(request: NextRequest) {
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     if (state !== undefined) updateData.state = state;
     if (pincode !== undefined) updateData.pincode = pincode;
 
-    const { data: customer, error } = await supabase
+    const { data: customer, error } = await supabaseAdmin
       .from("customers")
       .update(updateData)
       .eq("id", customerId)

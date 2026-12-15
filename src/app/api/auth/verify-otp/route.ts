@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-server";
 import { createCustomerSessionToken } from "@/lib/customer-session";
 
 const otpAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Find valid OTP
-    const { data: otpRecords, error: otpError } = await supabase
+    const { data: otpRecords, error: otpError } = await supabaseAdmin
       .from("customer_otps")
       .select("*")
       .eq("email", normalizedEmail)
@@ -54,20 +54,20 @@ export async function POST(request: NextRequest) {
     }
 
     // Mark OTP as used
-    await supabase
+    await supabaseAdmin
       .from("customer_otps")
       .update({ used: true })
       .eq("id", otpRecords[0].id);
 
     // Find or create customer
-    let { data: customer } = await supabase
+    let { data: customer } = await supabaseAdmin
       .from("customers")
       .select("*")
       .eq("email", normalizedEmail)
       .single();
 
     if (!customer) {
-      const { data: newCustomer, error: createError } = await supabase
+      const { data: newCustomer, error: createError } = await supabaseAdmin
         .from("customers")
         .insert({ email: normalizedEmail })
         .select()

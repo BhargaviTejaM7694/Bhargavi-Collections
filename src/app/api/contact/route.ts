@@ -2,8 +2,35 @@ import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/composio-email";
 import { escapeHtml } from "@/lib/html-escape";
 
+const contactAttempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_CONTACT_PER_IP = 3;
+const CONTACT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+function isContactRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = contactAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    contactAttempts.set(ip, { count: 1, resetAt: now + CONTACT_WINDOW_MS });
+    return false;
+  }
+  entry.count++;
+  return entry.count > MAX_CONTACT_PER_IP;
+}
+
 export async function POST(request: NextRequest) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    if (isContactRateLimited(ip)) {
+      return NextResponse.json(
+        { success: false, error: "Too many submissions. Please try again later." },
+        { status: 429 }
+      );
+    }
+
     const { name, email, phone, message } = await request.json();
 
     if (!name || !phone || !message) {

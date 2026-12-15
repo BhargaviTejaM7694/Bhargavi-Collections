@@ -45,6 +45,10 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zkofdelrdmdbqccwydwy.supabase.co https://res.cloudinary.com https://images.unsplash.com; font-src 'self' data:; connect-src 'self' https://zkofdelrdmdbqccwydwy.supabase.co https://backend.aisensy.com; frame-ancestors 'none';",
+          },
         ],
       },
     ];

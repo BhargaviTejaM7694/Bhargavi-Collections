@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-server";
 import { sendEmail } from "@/lib/composio-email";
 import { sendOrderConfirmation, sendNewOrderNotification } from "@/lib/whatsapp";
 import { verifyCustomerSessionToken } from "@/lib/customer-session";
@@ -14,23 +14,46 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
 
-    const customerName = formData.get("customerName") as string;
-    const customerEmail = formData.get("customerEmail") as string;
-    const customerPhone = formData.get("customerPhone") as string;
-    const addressLine1 = formData.get("addressLine1") as string;
-    const addressLine2 = formData.get("addressLine2") as string;
-    const city = formData.get("city") as string;
-    const state = formData.get("state") as string;
-    const pincode = formData.get("pincode") as string;
-    const items = JSON.parse(formData.get("items") as string) as {
-      id: string;
-      name: string;
-      price: number;
-      quantity: number;
-      image?: string;
-    }[];
-    const totalAmount = formData.get("totalAmount") as string;
-    const siteUrl = formData.get("siteUrl") as string;
+    const customerName = (formData.get("customerName") as string || "").slice(0, 200);
+    const customerEmail = (formData.get("customerEmail") as string || "").slice(0, 254);
+    const customerPhone = (formData.get("customerPhone") as string || "").replace(/\D/g, "").slice(0, 15);
+    const addressLine1 = (formData.get("addressLine1") as string || "").slice(0, 500);
+    const addressLine2 = (formData.get("addressLine2") as string || "").slice(0, 500);
+    const city = (formData.get("city") as string || "").slice(0, 100);
+    const state = (formData.get("state") as string || "").slice(0, 100);
+    const pincode = (formData.get("pincode") as string || "").replace(/\D/g, "").slice(0, 10);
+
+    if (!customerName || !customerPhone || !addressLine1 || !city || !state || !pincode) {
+      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    if (customerPhone.length < 10) {
+      return NextResponse.json({ error: "Invalid phone number" }, { status: 400 });
+    }
+
+    let items: { id: string; name: string; price: number; quantity: number; image?: string }[];
+    try {
+      items = JSON.parse(formData.get("items") as string || "[]");
+    } catch {
+      return NextResponse.json({ error: "Invalid items data" }, { status: 400 });
+    }
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return NextResponse.json({ error: "At least one item is required" }, { status: 400 });
+    }
+
+    for (const item of items) {
+      if (!item.name || typeof item.price !== "number" || item.price < 0) {
+        return NextResponse.json({ error: "Invalid item data" }, { status: 400 });
+      }
+    }
+
+    const totalAmount = (formData.get("totalAmount") as string || "");
+    if (!totalAmount || isNaN(Number(totalAmount)) || Number(totalAmount) < 0) {
+      return NextResponse.json({ error: "Invalid total amount" }, { status: 400 });
+    }
+
+    const siteUrl = (formData.get("siteUrl") as string || "").slice(0, 500);
     const paymentScreenshot = formData.get("paymentScreenshot") as File | null;
 
     const emailConfigured = !!(process.env.COMPOSIO_API_KEY && process.env.COMPOSIO_USER_ID);
@@ -38,15 +61,25 @@ export async function POST(request: NextRequest) {
 
     let screenshotUrl = "";
     if (paymentScreenshot) {
+      const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+      if (paymentScreenshot.size > MAX_FILE_SIZE) {
+        return NextResponse.json({ error: "Payment screenshot must be under 5MB" }, { status: 400 });
+      }
+
+      const contentType = paymentScreenshot.type || "image/jpeg";
+      const allowedMimes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+      if (!allowedMimes.includes(contentType)) {
+        return NextResponse.json({ error: "Only image files are allowed" }, { status: 400 });
+      }
+
       const arrayBuffer = await paymentScreenshot.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
-      const contentType = paymentScreenshot.type || "image/jpeg";
 
       const rawExt = (paymentScreenshot.name?.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
       const ext = ["jpg", "jpeg", "png", "webp", "gif"].includes(rawExt.toLowerCase()) ? rawExt : "jpg";
       const fileName = `payments/payment-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabaseAdmin.storage
         .from("products")
         .upload(fileName, buffer, {
           contentType,
@@ -54,7 +87,7 @@ export async function POST(request: NextRequest) {
         });
 
       if (!uploadError) {
-        const { data: urlData } = supabase.storage
+        const { data: urlData } = supabaseAdmin.storage
           .from("products")
           .getPublicUrl(fileName);
         screenshotUrl = urlData.publicUrl;
@@ -95,13 +128,14 @@ export async function POST(request: NextRequest) {
       )
       .join("");
 
+    const safeScreenshotUrl = escapeHtml(screenshotUrl);
     const paymentSection = screenshotUrl
       ? `<h2 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;">Payment Screenshot</h2>
          <p style="margin:8px 0;">
-           <a href="${screenshotUrl}" style="display:inline-block;background:#1a3a2a;color:#D4A843;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">View Payment Screenshot</a>
+           <a href="${safeScreenshotUrl}" style="display:inline-block;background:#1a3a2a;color:#D4A843;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;">View Payment Screenshot</a>
          </p>
          <p style="margin:4px 0;">
-           <a href="${screenshotUrl}" style="color:#B8860B;font-size:13px;word-break:break-all;">${screenshotUrl}</a>
+           <a href="${safeScreenshotUrl}" style="color:#B8860B;font-size:13px;word-break:break-all;">${safeScreenshotUrl}</a>
          </p>`
       : `<h2 style="color:#1a3a2a;border-bottom:2px solid #D4A843;padding-bottom:8px;">Payment Screenshot</h2>
          <p style="color:#666;">No payment screenshot was uploaded.</p>`;
@@ -226,7 +260,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Send WhatsApp order confirmation to customer (with product images)
-    const orderId = formData.get("orderId") as string || "";
+    const orderId = `ORD-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
     try {
       await sendOrderConfirmation({
         customerPhone,

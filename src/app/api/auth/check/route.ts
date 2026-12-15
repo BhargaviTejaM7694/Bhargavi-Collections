@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabase-server";
 import { verifyCustomerSessionToken } from "@/lib/customer-session";
 
 export async function GET(request: NextRequest) {
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false });
   }
 
-  const { data: customer } = await supabase
+  const { data: customer } = await supabaseAdmin
     .from("customers")
     .select("*")
     .eq("id", customerId)

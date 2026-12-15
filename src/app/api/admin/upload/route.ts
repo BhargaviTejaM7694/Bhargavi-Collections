@@ -15,9 +15,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json({ error: "File must be under 5MB" }, { status: 400 });
+    }
+
+    const contentType = file.type || "image/jpeg";
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const contentType = file.type || "image/jpeg";
 
     const rawExt = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5);
     const allowedExts = ["jpg", "jpeg", "png", "webp", "gif"];
