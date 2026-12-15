@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { sendEmail } from "@/lib/composio-email";
-import { sendOrderConfirmation } from "@/lib/whatsapp";
+import { sendOrderConfirmation, sendNewOrderNotification } from "@/lib/whatsapp";
 import { verifyCustomerSessionToken } from "@/lib/customer-session";
 import { escapeHtml } from "@/lib/html-escape";
 
@@ -226,11 +226,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Send WhatsApp order confirmation to customer (with product images)
+    const orderId = formData.get("orderId") as string || "";
     try {
       await sendOrderConfirmation({
         customerPhone,
         customerName,
-        orderId: formData.get("orderId") as string || "",
+        orderId,
         totalAmount,
         itemCount: totalQuantity,
         items: items.map((item) => ({
@@ -241,6 +242,27 @@ export async function POST(request: NextRequest) {
       });
     } catch (waErr) {
       console.error("WhatsApp order confirmation failed:", waErr);
+    }
+
+    // Notify business owner about new order via WhatsApp
+    const ownerPhone = process.env.OWNER_WHATSAPP_PHONE;
+    if (ownerPhone) {
+      try {
+        const itemsSummary = items
+          .map((item) => `${item.name} x${item.quantity || 1}`)
+          .join(", ");
+        await sendNewOrderNotification({
+          ownerPhone,
+          customerName,
+          customerPhone,
+          orderId,
+          items: itemsSummary,
+          totalAmount,
+          paymentScreenshotUrl: screenshotUrl || undefined,
+        });
+      } catch (ownerErr) {
+        console.error("Owner WhatsApp notification failed:", ownerErr);
+      }
     }
 
     return NextResponse.json({ success: true, screenshotUrl: screenshotUrl || null });
