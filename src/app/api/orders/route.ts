@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { sendEmail } from "@/lib/composio-email";
 import { sendOrderConfirmation, sendNewOrderNotification } from "@/lib/whatsapp";
-import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { verifyCustomerSession } from "@/lib/verify-session";
 import { escapeHtml } from "@/lib/html-escape";
 import { compressImage } from "@/lib/compress-image";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
-  if (!token || !verifyCustomerSessionToken(token)) {
+  if (!token || !(await verifyCustomerSession(token))) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
 
@@ -301,7 +301,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Order submission error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to submit order" },
+      { error: "Failed to submit order" },
       { status: 500 }
     );
   }

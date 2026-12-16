@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifySessionToken } from "@/lib/session";
+import { verifyAdminSession } from "@/lib/verify-session";
+import { logAdminAction } from "@/lib/audit-log";
 
 export async function POST(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -22,14 +23,17 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error("Error deleting order:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Failed to delete order" }, { status: 500 });
     }
+
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    await logAdminAction("order_deleted", { orderId }, ip);
 
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Delete order error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to delete order" },
+      { error: "Failed to delete order" },
       { status: 500 }
     );
   }

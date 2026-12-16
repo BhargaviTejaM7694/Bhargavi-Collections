@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifySessionToken } from "@/lib/session";
+import { verifyAdminSession } from "@/lib/verify-session";
 import { compressImage } from "@/lib/compress-image";
 
 export async function POST(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Upload error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Upload failed" },
+      { error: "Upload failed" },
       { status: 500 }
     );
   }

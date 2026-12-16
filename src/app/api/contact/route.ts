@@ -1,21 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/composio-email";
 import { escapeHtml } from "@/lib/html-escape";
-
-const contactAttempts = new Map<string, { count: number; resetAt: number }>();
-const MAX_CONTACT_PER_IP = 3;
-const CONTACT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-
-function isContactRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = contactAttempts.get(ip);
-  if (!entry || now > entry.resetAt) {
-    contactAttempts.set(ip, { count: 1, resetAt: now + CONTACT_WINDOW_MS });
-    return false;
-  }
-  entry.count++;
-  return entry.count > MAX_CONTACT_PER_IP;
-}
+import { isRateLimited } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,7 +10,7 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-real-ip") ||
       "unknown";
 
-    if (isContactRateLimited(ip)) {
+    if (await isRateLimited(`contact:${ip}`, 3, 60 * 60 * 1000)) {
       return NextResponse.json(
         { success: false, error: "Too many submissions. Please try again later." },
         { status: 429 }
@@ -76,7 +62,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Contact form error:", err);
     return NextResponse.json(
-      { success: false, error: err instanceof Error ? err.message : "Failed to send" },
+      { success: false, error: "Failed to send" },
       { status: 500 }
     );
   }

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifySessionToken } from "@/lib/session";
+import { verifyAdminSession } from "@/lib/verify-session";
+import { logAdminAction } from "@/lib/audit-log";
 
 export async function GET(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to fetch orders" }, { status: 500 });
   }
 
   return NextResponse.json({ orders: data || [] });
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -42,8 +43,11 @@ export async function PATCH(request: NextRequest) {
     .eq("id", orderId);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
   }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  await logAdminAction("order_status_changed", { orderId, status }, ip);
 
   return NextResponse.json({ success: true });
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { verifyCustomerSession } from "@/lib/verify-session";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Authentication required" }, { status: 401 });
   }
 
-  const customerId = verifyCustomerSessionToken(token);
+  const customerId = await verifyCustomerSession(token);
   if (!customerId) {
     return NextResponse.json({ error: "Invalid session" }, { status: 401 });
   }
@@ -23,7 +23,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ orders: [] });
   }
 
-  const phone = customer.phone.replace(/[\s\-()]/g, "").replace(/^(\+91|91|0)/, "");
+  const phone = customer.phone.replace(/\D/g, "").replace(/^(91|0)/, "");
+
+  if (!/^\d{10}$/.test(phone)) {
+    return NextResponse.json({ orders: [] });
+  }
 
   const { data, error } = await supabaseAdmin
     .from("orders")

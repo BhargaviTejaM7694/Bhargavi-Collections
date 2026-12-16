@@ -36,7 +36,7 @@ describe("Client-side storage.ts — admin operations use server API routes", ()
 describe("Server-side admin API routes — require authentication", () => {
   it("admin/orders/route.ts requires admin session for GET", () => {
     const content = fs.readFileSync("src/app/api/admin/orders/route.ts", "utf-8");
-    expect(content).toContain("verifySessionToken");
+    expect(content).toContain("verifyAdminSession");
     expect(content).toContain('{ status: 401 }');
   });
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { verifyCustomerSession } from "@/lib/verify-session";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const customerId = verifyCustomerSessionToken(token);
+  const customerId = await verifyCustomerSession(token);
   if (!customerId) {
     return NextResponse.json({ error: "Invalid session" }, { status: 401 });
   }
@@ -23,13 +23,21 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Customer not found" }, { status: 404 });
   }
 
-  const conditions = [];
-  if (customer.email) conditions.push(`customer_email.eq.${customer.email}`);
-  if (customer.phone) {
-    const phone = customer.phone.replace(/[\s\-()]/g, "").replace(/^(\+91|91|0)/, "");
-    conditions.push(`customer_phone.eq.${phone}`);
-    conditions.push(`customer_phone.eq.+91${phone}`);
-    conditions.push(`customer_phone.eq.91${phone}`);
+  const email = customer.email ? customer.email.replace(/[,()]/g, "").trim() : "";
+  const rawPhone = customer.phone ? customer.phone.replace(/\D/g, "").replace(/^(91|0)/, "") : "";
+
+  if (!email && !rawPhone) {
+    return NextResponse.json({ orders: [] });
+  }
+
+  const conditions: string[] = [];
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    conditions.push(`customer_email.eq.${email}`);
+  }
+  if (rawPhone && /^\d{10}$/.test(rawPhone)) {
+    conditions.push(`customer_phone.eq.${rawPhone}`);
+    conditions.push(`customer_phone.eq.+91${rawPhone}`);
+    conditions.push(`customer_phone.eq.91${rawPhone}`);
   }
 
   if (conditions.length === 0) {

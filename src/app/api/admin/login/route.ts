@@ -1,22 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSessionToken } from "@/lib/session";
+import { isRateLimited } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
-
-// In-memory rate limiter: max 5 attempts per IP per 15 minutes
-const attempts = new Map<string, { count: number; resetAt: number }>();
-const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const entry = attempts.get(ip);
-  if (!entry || now > entry.resetAt) {
-    attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  entry.count++;
-  return entry.count > MAX_ATTEMPTS;
-}
 
 export async function POST(request: NextRequest) {
   const ip =
@@ -24,7 +9,7 @@ export async function POST(request: NextRequest) {
     request.headers.get("x-real-ip") ||
     "unknown";
 
-  if (isRateLimited(ip)) {
+  if (await isRateLimited(`login:${ip}`, 5, 15 * 60 * 1000)) {
     return NextResponse.json(
       { success: false, message: "Too many login attempts. Please try again later." },
       { status: 429 }
@@ -62,9 +47,6 @@ export async function POST(request: NextRequest) {
   }
 
   if (email === adminEmail && bcrypt.compareSync(password, adminPasswordHash)) {
-    // Clear rate limit on success
-    attempts.delete(ip);
-
     const token = createSessionToken();
     const response = NextResponse.json({ success: true });
     response.cookies.set("admin_session", token, {

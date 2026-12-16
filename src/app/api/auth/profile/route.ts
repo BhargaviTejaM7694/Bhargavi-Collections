@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { verifyCustomerSession } from "@/lib/verify-session";
 
 export async function POST(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const customerId = verifyCustomerSessionToken(token);
+  const customerId = await verifyCustomerSession(token);
   if (!customerId) {
     return NextResponse.json({ error: "Invalid session" }, { status: 401 });
   }
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Profile error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to update profile" },
+      { error: "Failed to update profile" },
       { status: 500 }
     );
   }

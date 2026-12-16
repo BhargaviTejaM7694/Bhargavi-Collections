@@ -1,21 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { createCustomerSessionToken } from "@/lib/customer-session";
-
-const otpAttempts = new Map<string, { count: number; resetAt: number }>();
-const MAX_OTP_ATTEMPTS = 5;
-const OTP_WINDOW_MS = 15 * 60 * 1000;
-
-function isOtpRateLimited(key: string): boolean {
-  const now = Date.now();
-  const entry = otpAttempts.get(key);
-  if (!entry || now > entry.resetAt) {
-    otpAttempts.set(key, { count: 1, resetAt: now + OTP_WINDOW_MS });
-    return false;
-  }
-  entry.count++;
-  return entry.count > MAX_OTP_ATTEMPTS;
-}
+import { isRateLimited } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +17,7 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-real-ip") ||
       "unknown";
     const rateLimitKey = `${normalizedEmail}:${ip}`;
-    if (isOtpRateLimited(rateLimitKey)) {
+    if (await isRateLimited(`verify:${rateLimitKey}`, 5, 15 * 60 * 1000)) {
       return NextResponse.json(
         { error: "Too many verification attempts. Please try again later." },
         { status: 429 }
@@ -113,7 +99,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Verify OTP error:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Verification failed" },
+      { error: "Verification failed" },
       { status: 500 }
     );
   }

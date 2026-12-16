@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { verifyCustomerSessionToken } from "@/lib/customer-session";
+import { verifyCustomerSession } from "@/lib/verify-session";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get("customer_session")?.value;
@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ authenticated: false });
   }
 
-  const customerId = verifyCustomerSessionToken(token);
+  const customerId = await verifyCustomerSession(token);
   if (!customerId) {
     return NextResponse.json({ authenticated: false });
   }

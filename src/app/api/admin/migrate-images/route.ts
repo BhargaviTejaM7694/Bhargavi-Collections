@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifySessionToken } from "@/lib/session";
+import { verifyAdminSession } from "@/lib/verify-session";
 import { supabase } from "@/lib/supabase";
 
 export async function POST(request: NextRequest) {
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

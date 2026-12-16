@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sendEmail } from "@/lib/composio-email";
-import { verifySessionToken } from "@/lib/session";
+import { verifyAdminSession } from "@/lib/verify-session";
 import { sendOrderProcessing, sendOrderShipped } from "@/lib/whatsapp";
 import { escapeHtml } from "@/lib/html-escape";
 
@@ -34,7 +34,7 @@ const statusMessages: Record<string, { subject: string; heading: string; message
 export async function POST(request: NextRequest) {
   // Require admin authentication
   const session = request.cookies.get("admin_session")?.value;
-  if (!session || !verifySessionToken(session)) {
+  if (!session || !(await verifyAdminSession(session))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -189,7 +189,7 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("Status notification error:", err);
     return NextResponse.json(
-      { success: true, emailSent: false, whatsappSent: false, reason: err instanceof Error ? err.message : "Notification failed" },
+      { success: true, emailSent: false, whatsappSent: false, reason: "Notification failed" },
     );
   }
 }

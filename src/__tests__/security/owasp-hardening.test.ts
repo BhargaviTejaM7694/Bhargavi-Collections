@@ -57,13 +57,13 @@ describe("Critical #2 — Input validation on order fields", () => {
 
 describe("Critical #3 — Rate limiting on OTP send", () => {
   it("has per-email rate limiting", () => {
-    expect(sendOtpRoute).toContain("MAX_OTP_SENDS_PER_EMAIL");
-    expect(sendOtpRoute).toMatch(/isOtpSendRateLimited\(`email:/);
+    expect(sendOtpRoute).toContain("isRateLimited");
+    expect(sendOtpRoute).toMatch(/isRateLimited\(`otp-email:/);
   });
 
   it("has per-IP rate limiting", () => {
-    expect(sendOtpRoute).toContain("MAX_OTP_SENDS_PER_IP");
-    expect(sendOtpRoute).toMatch(/isOtpSendRateLimited\(`ip:/);
+    expect(sendOtpRoute).toContain("isRateLimited");
+    expect(sendOtpRoute).toMatch(/isRateLimited\(`otp-ip:/);
   });
 
   it("returns 429 when rate limited", () => {
@@ -73,8 +73,8 @@ describe("Critical #3 — Rate limiting on OTP send", () => {
 
 describe("Critical #4 — Rate limiting on contact form", () => {
   it("has per-IP rate limiting", () => {
-    expect(contactRoute).toContain("isContactRateLimited");
-    expect(contactRoute).toContain("MAX_CONTACT_PER_IP");
+    expect(contactRoute).toContain("isRateLimited");
+    expect(contactRoute).toMatch(/isRateLimited\(`contact:/);
   });
 
   it("returns 429 when rate limited", () => {
@@ -82,8 +82,7 @@ describe("Critical #4 — Rate limiting on contact form", () => {
   });
 
   it("limits to 3 submissions per hour", () => {
-    expect(contactRoute).toContain("MAX_CONTACT_PER_IP = 3");
-    expect(contactRoute).toContain("60 * 60 * 1000");
+    expect(contactRoute).toContain(", 3, 60 * 60 * 1000");
   });
 });
 
