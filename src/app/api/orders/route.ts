@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     const siteUrl = (formData.get("siteUrl") as string || "").slice(0, 500);
+    const clientOrderId = (formData.get("orderId") as string || "").slice(0, 20);
     const paymentScreenshot = formData.get("paymentScreenshot") as File | null;
 
     const emailConfigured = !!(process.env.COMPOSIO_API_KEY && process.env.COMPOSIO_USER_ID);
@@ -257,33 +258,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Save order to database
-    const now = new Date();
-    const dateStr = now.toISOString().slice(2, 10).replace(/-/g, "");
-    const rand = crypto.randomUUID().slice(0, 4).toUpperCase();
-    const orderId = `BC${dateStr}${rand}`;
-
-    const { error: orderError } = await supabaseAdmin.from("orders").insert({
-      id: orderId,
-      customer_name: customerName,
-      customer_email: customerEmail,
-      customer_phone: customerPhone,
-      address_line1: addressLine1,
-      address_line2: addressLine2 || "",
-      city,
-      state,
-      pincode,
-      items,
-      total_amount: Number(totalAmount),
-      payment_screenshot_url: screenshotUrl || "",
-      status: "ordered",
-      created_at: now.toISOString(),
-    });
-
-    if (orderError) {
-      console.error("Order save error:", orderError);
-      return NextResponse.json({ error: "Failed to submit order" }, { status: 500 });
-    }
+    const orderId = clientOrderId || `BC${new Date().toISOString().slice(2, 10).replace(/-/g, "")}${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
 
     // Send WhatsApp order confirmation to customer
     try {
