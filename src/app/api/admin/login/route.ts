@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
   let email: string, password: string;
   try {
     const body = await request.json();
-    email = body.email;
-    password = body.password;
+    email = (body.email || "").trim();
+    password = body.password || "";
   } catch {
     return NextResponse.json(
       { success: false, message: "Invalid request" },
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (email === adminEmail && bcrypt.compareSync(password, adminPasswordHash)) {
+  if (email.toLowerCase() === adminEmail.toLowerCase() && bcrypt.compareSync(password, adminPasswordHash)) {
     const token = createSessionToken();
     const response = NextResponse.json({ success: true });
     response.cookies.set("admin_session", token, {
