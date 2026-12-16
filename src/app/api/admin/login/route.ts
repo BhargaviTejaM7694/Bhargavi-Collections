@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const adminEmail = process.env.ADMIN_EMAIL;
-  const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+  const adminEmail = process.env.ADMIN_EMAIL?.replace(/^["']|["']$/g, "").trim();
+  const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH?.replace(/^["']|["']$/g, "").trim();
 
   if (!adminEmail || !adminPasswordHash) {
     console.error("ADMIN_EMAIL or ADMIN_PASSWORD_HASH env vars not set");
@@ -46,7 +46,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (email.toLowerCase() === adminEmail.toLowerCase() && bcrypt.compareSync(password, adminPasswordHash)) {
+  const emailMatch = email.toLowerCase() === adminEmail.toLowerCase();
+  const passwordMatch = bcrypt.compareSync(password, adminPasswordHash);
+  console.log("Login attempt:", { emailMatch, passwordMatch, hashPrefix: adminPasswordHash.substring(0, 7), hashLen: adminPasswordHash.length });
+
+  if (emailMatch && passwordMatch) {
     const token = createSessionToken();
     const response = NextResponse.json({ success: true });
     response.cookies.set("admin_session", token, {
