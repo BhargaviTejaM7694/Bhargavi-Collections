@@ -46,11 +46,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const emailMatch = email.toLowerCase() === adminEmail.toLowerCase();
-  const passwordMatch = bcrypt.compareSync(password, adminPasswordHash);
-  console.log("Login attempt:", { emailMatch, passwordMatch, hashPrefix: adminPasswordHash.substring(0, 7), hashLen: adminPasswordHash.length });
-
-  if (emailMatch && passwordMatch) {
+  if (email.toLowerCase() === adminEmail.toLowerCase() && bcrypt.compareSync(password, adminPasswordHash)) {
     const token = createSessionToken();
     const response = NextResponse.json({ success: true });
     response.cookies.set("admin_session", token, {

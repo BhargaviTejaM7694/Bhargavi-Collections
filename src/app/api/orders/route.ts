@@ -257,10 +257,37 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send WhatsApp order confirmation to customer (with product images)
-    const orderId = `ORD-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+    // Save order to database
+    const now = new Date();
+    const dateStr = now.toISOString().slice(2, 10).replace(/-/g, "");
+    const rand = crypto.randomUUID().slice(0, 4).toUpperCase();
+    const orderId = `BC${dateStr}${rand}`;
+
+    const { error: orderError } = await supabaseAdmin.from("orders").insert({
+      id: orderId,
+      customer_name: customerName,
+      customer_email: customerEmail,
+      customer_phone: customerPhone,
+      address_line1: addressLine1,
+      address_line2: addressLine2 || "",
+      city,
+      state,
+      pincode,
+      items,
+      total_amount: Number(totalAmount),
+      payment_screenshot_url: screenshotUrl || "",
+      status: "ordered",
+      created_at: now.toISOString(),
+    });
+
+    if (orderError) {
+      console.error("Order save error:", orderError);
+      return NextResponse.json({ error: "Failed to submit order" }, { status: 500 });
+    }
+
+    // Send WhatsApp order confirmation to customer
     try {
-      await sendOrderConfirmation({
+      const waResult = await sendOrderConfirmation({
         customerPhone,
         customerName,
         orderId,
@@ -272,6 +299,7 @@ export async function POST(request: NextRequest) {
           image: item.image,
         })),
       });
+      console.log("WhatsApp order confirmation result:", JSON.stringify(waResult));
     } catch (waErr) {
       console.error("WhatsApp order confirmation failed:", waErr);
     }
@@ -283,7 +311,7 @@ export async function POST(request: NextRequest) {
         const itemsSummary = items
           .map((item) => `${item.name} x${item.quantity || 1}`)
           .join(", ");
-        await sendNewOrderNotification({
+        const ownerResult = await sendNewOrderNotification({
           ownerPhone,
           customerName,
           customerPhone,
@@ -292,12 +320,13 @@ export async function POST(request: NextRequest) {
           totalAmount,
           paymentScreenshotUrl: screenshotUrl || undefined,
         });
+        console.log("WhatsApp owner notification result:", JSON.stringify(ownerResult));
       } catch (ownerErr) {
         console.error("Owner WhatsApp notification failed:", ownerErr);
       }
     }
 
-    return NextResponse.json({ success: true, screenshotUrl: screenshotUrl || null });
+    return NextResponse.json({ success: true, orderId, screenshotUrl: screenshotUrl || null });
   } catch (err) {
     console.error("Order submission error:", err);
     return NextResponse.json(
