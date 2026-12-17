@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
       try {
         await sendEmail({
           to: recipientEmail,
-          subject: `New Order from ${safeName} — ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
+          subject: `New Order from ${safeName} - ₹${Number(totalAmount).toLocaleString("en-IN")} | Status: Ordered`,
           htmlBody,
         });
       } catch (emailErr) {
@@ -250,7 +250,7 @@ export async function POST(request: NextRequest) {
 
         await sendEmail({
           to: customerEmail,
-          subject: `Order Confirmed — BhargaviTeja Collections`,
+          subject: `Order Confirmed - BhargaviTeja Collections`,
           htmlBody: customerHtml,
         });
       } catch (emailErr) {

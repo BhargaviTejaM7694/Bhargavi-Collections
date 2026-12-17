@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
     if (hasCustomerEmail) {
       await sendEmail({
         to: customerEmail,
-        subject: `${subject} — ${orderId}`,
+        subject: `${subject} - ${orderId}`,
         htmlBody,
       });
     }
@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
       `;
       await sendEmail({
         to: ownerEmail,
-        subject: `Order ${orderId} — Status: ${heading} | ${customerName}`,
+        subject: `Order ${orderId} - Status: ${heading} | ${customerName}`,
         htmlBody: ownerHtml,
       });
     } catch (ownerErr) {

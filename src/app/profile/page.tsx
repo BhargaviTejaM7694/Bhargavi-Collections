@@ -174,7 +174,7 @@ export default function ProfilePage() {
               {editing ? (
                 <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} required />
               ) : (
-                <p className={readOnlyClass}>{customer.name || "—"}</p>
+                <p className={readOnlyClass}>{customer.name || "-"}</p>
               )}
             </div>
             <div>
@@ -185,7 +185,7 @@ export default function ProfilePage() {
                   <input type="tel" maxLength={10} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={`${inputClass} rounded-l-none`} required />
                 </div>
               ) : (
-                <p className={readOnlyClass}>{customer.phone ? `+91 ${customer.phone}` : "—"}</p>
+                <p className={readOnlyClass}>{customer.phone ? `+91 ${customer.phone}` : "-"}</p>
               )}
             </div>
           </div>
@@ -201,7 +201,7 @@ export default function ProfilePage() {
             {editing ? (
               <input type="text" value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} placeholder="House/Flat No., Building, Street" className={inputClass} required />
             ) : (
-              <p className={readOnlyClass}>{customer.addressLine1 || "—"}</p>
+              <p className={readOnlyClass}>{customer.addressLine1 || "-"}</p>
             )}
           </div>
 
@@ -210,7 +210,7 @@ export default function ProfilePage() {
             {editing ? (
               <input type="text" value={form.addressLine2} onChange={(e) => setForm({ ...form, addressLine2: e.target.value })} placeholder="Landmark, Area (optional)" className={inputClass} />
             ) : (
-              <p className={readOnlyClass}>{customer.addressLine2 || "—"}</p>
+              <p className={readOnlyClass}>{customer.addressLine2 || "-"}</p>
             )}
           </div>
 
@@ -220,7 +220,7 @@ export default function ProfilePage() {
               {editing ? (
                 <input type="text" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className={inputClass} required />
               ) : (
-                <p className={readOnlyClass}>{customer.city || "—"}</p>
+                <p className={readOnlyClass}>{customer.city || "-"}</p>
               )}
             </div>
             <div>
@@ -231,7 +231,7 @@ export default function ProfilePage() {
                   {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               ) : (
-                <p className={readOnlyClass}>{customer.state || "—"}</p>
+                <p className={readOnlyClass}>{customer.state || "-"}</p>
               )}
             </div>
             <div>
@@ -239,7 +239,7 @@ export default function ProfilePage() {
               {editing ? (
                 <input type="text" maxLength={6} value={form.pincode} onChange={(e) => setForm({ ...form, pincode: e.target.value })} className={inputClass} required />
               ) : (
-                <p className={readOnlyClass}>{customer.pincode || "—"}</p>
+                <p className={readOnlyClass}>{customer.pincode || "-"}</p>
               )}
             </div>
           </div>

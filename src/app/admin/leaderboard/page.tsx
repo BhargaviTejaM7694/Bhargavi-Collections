@@ -228,7 +228,7 @@ function LeaderboardContent() {
                           )}
                         </td>
                         <td className="px-6 py-3 font-medium text-gray-800">{customer.name}</td>
-                        <td className="px-6 py-3 text-gray-500 font-mono text-xs">{customer.phone || "—"}</td>
+                        <td className="px-6 py-3 text-gray-500 font-mono text-xs">{customer.phone || "-"}</td>
                         <td className="px-6 py-3 text-right text-gray-600">{customer.orderCount}</td>
                         <td className="px-6 py-3 text-right">
                           <span className={`font-semibold ${sortBy === "items" ? "text-burgundy" : "text-gray-700"}`}>

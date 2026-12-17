@@ -120,7 +120,7 @@ export default function ProductPage() {
       <div className="grid md:grid-cols-2 gap-8 md:gap-12">
         {/* Image section */}
         <div className="flex gap-3">
-          {/* Vertical thumbnails — only when variants exist */}
+          {/* Vertical thumbnails - only when variants exist */}
           {allVariantImages.length > 1 && (
             <div className="flex flex-col gap-2 w-16 shrink-0">
               {allVariantImages.map((v, i) => (

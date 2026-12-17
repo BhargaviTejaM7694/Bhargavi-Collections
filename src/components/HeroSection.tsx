@@ -33,7 +33,7 @@ export default function HeroSection() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hero-brand.webp"
-              alt="BhargaviTeja Collections — Retail, Rental, Wholesale"
+              alt="BhargaviTeja Collections - Retail, Rental, Wholesale"
               className="w-72 md:w-[26rem] lg:w-[32rem] h-auto object-contain drop-shadow-2xl"
             />
           </div>

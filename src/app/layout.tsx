@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | BhargaviTeja Collections",
   },
   description:
-    "Shop premium 1 gram gold imitation jewellery online at BhargaviTeja Collections, Hanuman Junction near Vijayawada. Wholesale, retail & rental jewellery — necklaces, earrings, bangles, chains, rings, pendants, long harams, chokers & bridal sets. Free delivery across Andhra Pradesh. Affordable gold-plated jewellery in Krishna district.",
+    "Shop premium 1 gram gold imitation jewellery online at BhargaviTeja Collections, Hanuman Junction near Vijayawada. Wholesale, retail & rental jewellery - necklaces, earrings, bangles, chains, rings, pendants, long harams, chokers & bridal sets. Free delivery across Andhra Pradesh. Affordable gold-plated jewellery in Krishna district.",
   keywords: [
     "1 gram gold jewellery",
     "imitation jewellery Vijayawada",
@@ -84,7 +84,7 @@ export const metadata: Metadata = {
     siteName: "BhargaviTeja Collections",
     title: "BhargaviTeja Collections | Wholesale, Retail & Rental Imitation Jewellery in Vijayawada",
     description:
-      "Shop premium 1 gram gold imitation jewellery at BhargaviTeja Collections, Hanuman Junction near Vijayawada. Wholesale, retail & rental — necklaces, earrings, bangles, bridal sets & more. Free delivery across Andhra Pradesh.",
+      "Shop premium 1 gram gold imitation jewellery at BhargaviTeja Collections, Hanuman Junction near Vijayawada. Wholesale, retail & rental - necklaces, earrings, bangles, bridal sets & more. Free delivery across Andhra Pradesh.",
     images: [
       {
         url: "/logo.webp",
@@ -98,7 +98,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BhargaviTeja Collections | Wholesale, Retail & Rental Jewellery Vijayawada",
     description:
-      "Premium 1 gram gold imitation jewellery from Hanuman Junction, near Vijayawada. Wholesale, retail & rental — necklaces, earrings, bangles & bridal sets at affordable prices.",
+      "Premium 1 gram gold imitation jewellery from Hanuman Junction, near Vijayawada. Wholesale, retail & rental - necklaces, earrings, bangles & bridal sets at affordable prices.",
     images: ["/logo.webp"],
   },
   alternates: {
@@ -123,7 +123,7 @@ const jsonLd = {
       "@id": "#business",
       name: "BhargaviTeja Collections",
       description:
-        "Premium 1 gram gold imitation jewellery shop in Hanuman Junction, near Vijayawada. Wholesale, retail & rental — necklaces, earrings, bangles, chains, rings, pendants, long harams, chokers, bridal sets and temple jewellery at affordable prices with free delivery across Andhra Pradesh.",
+        "Premium 1 gram gold imitation jewellery shop in Hanuman Junction, near Vijayawada. Wholesale, retail & rental - necklaces, earrings, bangles, chains, rings, pendants, long harams, chokers, bridal sets and temple jewellery at affordable prices with free delivery across Andhra Pradesh.",
       image: "/logo.webp",
       telephone: "+919100369789",
       email: "bhargavitejacollections@gmail.com",

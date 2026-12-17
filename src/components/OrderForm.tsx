@@ -318,7 +318,7 @@ export default function OrderForm() {
               .filter((p) => p.inStock && !items.find((item) => item.product.id === p.id))
               .map((product) => (
                 <option key={product.id} value={product.id}>
-                  {product.name} — ₹{product.price.toLocaleString("en-IN")}
+                  {product.name} - ₹{product.price.toLocaleString("en-IN")}
                 </option>
               ))}
           </select>
@@ -429,7 +429,7 @@ export default function OrderForm() {
             Sending Order...
           </span>
         ) : (
-          `Send Order${hasItems ? ` — ₹${totalPrice.toLocaleString("en-IN")}` : ""}`
+          `Send Order${hasItems ? ` - ₹${totalPrice.toLocaleString("en-IN")}` : ""}`
         )}
       </button>
     </form>

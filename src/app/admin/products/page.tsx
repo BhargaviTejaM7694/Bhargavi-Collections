@@ -425,7 +425,7 @@ function ProductsManagement() {
                   </button>
                 </div>
                 {variants.length === 0 && (
-                  <p className="text-xs text-gray-400">No variants — product has a single style. Add variants for different bead colors, finishes, etc.</p>
+                  <p className="text-xs text-gray-400">No variants - product has a single style. Add variants for different bead colors, finishes, etc.</p>
                 )}
                 <div className="space-y-3">
                   {variants.map((v, i) => (
@@ -516,7 +516,7 @@ function ProductsManagement() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
                 <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy resize-none" placeholder="Product description..." />
               </div>
-              <p className="text-xs text-gray-500">Stock status is set automatically — products with 0 pieces are marked &ldquo;Out of Stock&rdquo;.</p>
+              <p className="text-xs text-gray-500">Stock status is set automatically - products with 0 pieces are marked &ldquo;Out of Stock&rdquo;.</p>
             </div>
             <div className="px-6 py-4 border-t border-gray-100 flex items-center justify-end gap-3">
               <button onClick={() => setShowModal(false)} className="px-5 py-2.5 text-gray-600 hover:text-gray-800 font-medium rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>

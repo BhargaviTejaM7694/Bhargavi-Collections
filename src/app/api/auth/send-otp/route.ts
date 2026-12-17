@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     // Send OTP email
     await sendEmail({
       to: email,
-      subject: "Your Verification Code — BhargaviTeja Collections",
+      subject: "Your Verification Code - BhargaviTeja Collections",
       htmlBody: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; background: #fff;">
           <div style="text-align: center; margin-bottom: 32px;">
